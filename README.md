@@ -1,6 +1,10 @@
 # FocusFlow Prototype – Team Plan
 
+> 👋 **New to GitHub? Start with [docs/START-HERE.md](docs/START-HERE.md).** It takes 5 minutes and you only need a web browser. Stuck? See the [FAQ](docs/faq.md) or the [glossary](docs/glossary.md).
+
 One clickable Figma prototype of FocusFlow: **30 desktop screens** (1440 × 900) linked into a single flow, covering the required features (accounts, tasks, timer) and the optional ones (dashboard, notifications/settings, cloud sync). A shared design system is built first so every screen looks like it came from one hand.
+
+**Figma file:** [https://www.figma.com/design/cMy6cui01BzfZRxyyhfBkO](https://www.figma.com/design/cMy6cui01BzfZRxyyhfBkO) · New to Figma? See [docs/figma-guide.md](docs/figma-guide.md)
 
 Plan date: Nov 27, 2026 · 9 working days · 4 gates
 
@@ -23,7 +27,7 @@ Review ring: Aboubacar → Yousef → Jaden → Al-Ameen → Aboubacar.
 ## Decisions and assumptions (change on Day 1)
 | Topic | Decision |
 |---|---|
-| Tool | Figma, one shared file, one page per owner plus a Library page |
+| Tool | Figma, one shared file, one page per owner plus a Library page (already created, with variables, text styles, components and 30 named empty frames) |
 | Screen size | Desktop 1440 × 900 for all 30; 4 mobile frames (390 × 844) as stretch |
 | Scope | All six feature groups; required ones linked first, optional after |
 | Stop vs Reset | Stop ends the session early (confirm dialog, doesn't count) → Focus idle. Reset returns the current mode to full length, paused |
@@ -87,4 +91,6 @@ See [docs/usability-testing.md](docs/usability-testing.md).
 | Wrong link permission on submission | Test incognito Day 8 and 9 | Aboubacar |
 
 ## Working in this repo
+New to GitHub? Read [docs/START-HERE.md](docs/START-HERE.md) first, then [docs/github-guide.md](docs/github-guide.md) for the full rules.
+
 `scripts/setup.sh` creates labels, milestones (gates) and one issue per screen/task using the [GitHub CLI](https://cli.github.com). Track work on the Issues/Projects board; link Figma frames in each issue.

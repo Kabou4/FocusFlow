@@ -90,3 +90,4 @@ mk "Export screenshots (PNG 2x), set view link, test incognito" "Login, Register
 mk "Usability notes page: 5 testers + design changes" "Demographics, issues, changes made." "owner:jaden" "$G4"
 mk "Submit link + screenshots; team checks receipt" "Re-test link in incognito on Day 9." "owner:aboubacar" "$G4"
 echo "Done. Add a Project board at https://github.com/$REPO/projects and add all issues."
+./scripts/welcome.sh || bash scripts/welcome.sh
