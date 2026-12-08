@@ -1,16 +1,41 @@
-// ---------- Data ----------
-// A task looks like: { id, title, description, priority, due, done, createdAt }
-// Phase 2 saves tasks in the browser (localStorage). Phase 3 swaps this for the database.
-let tasks = JSON.parse(localStorage.getItem('tasks') || '[]');
+// ---------- Talking to the server ----------
+// A task from the database looks like:
+// { _id, title, description, priority, due: "2026-12-10" or "", completedAt: date or null, createdAt }
+let tasks = [];
 let view = 'open';            // 'open' | 'done'
 let sortBy = 'due';           // 'due' | 'priority'
-let editingId = null;         // id of the task being edited, or null when creating
+let editingId = null;         // _id of the task being edited, or null when creating
 let selectedTaskId = null;    // task chosen for the timer
 
 const rank = { High: 0, Medium: 1, Low: 2 };
-const save = () => localStorage.setItem('tasks', JSON.stringify(tasks));
 const byId = id => document.getElementById(id);
 const today = () => new Date().toISOString().slice(0, 10);
+const isDone = t => !!t.completedAt;
+
+// One helper for every request. Throws an Error with a readable message when something fails.
+async function api(url, options = {}) {
+  let res;
+  try {
+    res = await fetch('/api' + url, { headers: { 'Content-Type': 'application/json' }, ...options });
+  } catch {
+    throw new Error('Could not reach the server. Check that it is running and try again.');
+  }
+  if (res.status === 204) return null;
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'Request failed.');
+  return data;
+}
+
+function showStatus(message) {
+  byId('status').hidden = !message;
+  byId('status').textContent = message || '';
+}
+
+async function loadTasks() {
+  try { tasks = await api('/tasks'); showStatus(''); }
+  catch (e) { showStatus(e.message); }
+  render();
+}
 
 // ---------- Create, edit, delete, complete ----------
 function validate(t) {
@@ -19,7 +44,7 @@ function validate(t) {
   return '';
 }
 
-function submitForm(e) {
+async function submitForm(e) {
   e.preventDefault();
   const t = {
     title: byId('title').value.trim(),
@@ -33,11 +58,17 @@ function submitForm(e) {
   byId('title').classList.toggle('invalid', !!err);
   if (err) { byId('title').focus(); return; }
 
-  if (editingId) Object.assign(tasks.find(x => x.id === editingId), t);
-  else tasks.push({ id: crypto.randomUUID(), done: false, createdAt: Date.now(), ...t });
-  save();
-  resetForm();
-  render();
+  byId('saveTask').disabled = true;
+  try {
+    if (editingId) await api('/tasks/' + editingId, { method: 'PUT', body: JSON.stringify(t) });
+    else await api('/tasks', { method: 'POST', body: JSON.stringify(t) });
+    resetForm();
+    await loadTasks();
+  } catch (e2) {
+    showStatus(e2.message);            // the form keeps what the user typed
+  } finally {
+    byId('saveTask').disabled = false;
+  }
 }
 
 function resetForm() {
@@ -52,7 +83,7 @@ function resetForm() {
 }
 
 function startEdit(id) {
-  const t = tasks.find(x => x.id === id);
+  const t = tasks.find(x => x._id === id);
   editingId = id;
   byId('title').value = t.title;
   byId('description').value = t.description;
@@ -64,32 +95,36 @@ function startEdit(id) {
   byId('title').focus();
 }
 
-function toggleDone(id) {
-  const t = tasks.find(x => x.id === id);
-  t.done = !t.done;
-  if (t.done && selectedTaskId === id) selectTask(null);
-  save(); render();
+async function toggleDone(id) {
+  const t = tasks.find(x => x._id === id);
+  try {
+    await api('/tasks/' + id, { method: 'PUT', body: JSON.stringify({ completedAt: isDone(t) ? null : new Date().toISOString() }) });
+    if (!isDone(t) && selectedTaskId === id) selectTask(null);   // a task being completed can no longer be the timer's task
+    await loadTasks();
+  } catch (e) { showStatus(e.message); }
 }
 
-function removeTask(id) {
-  const t = tasks.find(x => x.id === id);
+async function removeTask(id) {
+  const t = tasks.find(x => x._id === id);
   if (!confirm('Delete "' + t.title + '"? This cannot be undone.')) return;
-  tasks = tasks.filter(x => x.id !== id);
-  if (selectedTaskId === id) selectTask(null);
-  if (editingId === id) resetForm();
-  save(); render();
+  try {
+    await api('/tasks/' + id, { method: 'DELETE' });
+    if (selectedTaskId === id) selectTask(null);
+    if (editingId === id) resetForm();
+    await loadTasks();
+  } catch (e) { showStatus(e.message); }
 }
 
 function selectTask(id) {
   selectedTaskId = id;
-  const t = tasks.find(x => x.id === id);
+  const t = tasks.find(x => x._id === id);
   byId('working').textContent = t ? 'Working on: ' + t.title : 'No task selected';
   render();
 }
 
 // ---------- Sorting and drawing ----------
 function visibleTasks() {
-  const list = tasks.filter(t => view === 'done' ? t.done : !t.done);
+  const list = tasks.filter(t => view === 'done' ? isDone(t) : !isDone(t));
   return list.sort(sortBy === 'priority'
     ? (a, b) => rank[a.priority] - rank[b.priority] || (a.due || '9999').localeCompare(b.due || '9999')
     : (a, b) => (a.due || '9999').localeCompare(b.due || '9999') || rank[a.priority] - rank[b.priority]);
@@ -97,7 +132,7 @@ function visibleTasks() {
 
 function dueText(t) {
   if (!t.due) return null;
-  const overdue = !t.done && t.due < today();
+  const overdue = !isDone(t) && t.due && t.due < today();
   const label = new Date(t.due + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
   return { overdue, text: (overdue ? 'Overdue · Due ' : 'Due ') + label };
 }
@@ -112,7 +147,7 @@ function render() {
   const ul = byId('tasks');
   ul.textContent = '';
   const list = visibleTasks();
-  const nOpen = tasks.filter(t => !t.done).length, nDone = tasks.length - nOpen;
+  const nOpen = tasks.filter(t => !isDone(t)).length, nDone = tasks.length - nOpen;
   byId('tabOpen').textContent = 'Open (' + nOpen + ')';
   byId('tabDone').textContent = 'Completed (' + nDone + ')';
   byId('tabOpen').classList.toggle('selected', view === 'open');
@@ -126,7 +161,7 @@ function render() {
 
   for (const t of list) {
     const li = document.createElement('li');
-    li.className = t.priority + (t.done ? ' done' : '') + (t.id === selectedTaskId ? ' selected' : '');
+    li.className = t.priority + (isDone(t) ? ' done' : '') + (t._id === selectedTaskId ? ' selected' : '');
 
     const info = document.createElement('div');
     const name = document.createElement('p'); name.className = 'name'; name.textContent = t.title;
@@ -139,14 +174,14 @@ function render() {
     if (t.description) { const p = document.createElement('p'); p.className = 'meta'; p.textContent = t.description; info.append(p); }
 
     const actions = document.createElement('div'); actions.className = 'actions';
-    if (t.done) {
-      actions.append(button('Reopen', '', () => toggleDone(t.id)), button('Delete', 'danger', () => removeTask(t.id)));
+    if (isDone(t)) {
+      actions.append(button('Reopen', '', () => toggleDone(t._id)), button('Delete', 'danger', () => removeTask(t._id)));
     } else {
       actions.append(
-        button('Complete', '', () => toggleDone(t.id)),
-        button('Edit', '', () => startEdit(t.id)),
-        button('Focus', '', () => selectTask(t.id)),
-        button('Delete', 'danger', () => removeTask(t.id)));
+        button('Complete', '', () => toggleDone(t._id)),
+        button('Edit', '', () => startEdit(t._id)),
+        button('Focus', '', () => selectTask(t._id)),
+        button('Delete', 'danger', () => removeTask(t._id)));
     }
     li.append(info, actions);
     ul.append(li);
@@ -160,4 +195,4 @@ byId('tabOpen').onclick = () => { view = 'open'; render(); };
 byId('tabDone').onclick = () => { view = 'done'; render(); };
 byId('sortDue').onclick = () => { sortBy = 'due'; render(); };
 byId('sortPriority').onclick = () => { sortBy = 'priority'; render(); };
-render();
+loadTasks();
