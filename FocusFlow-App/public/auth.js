@@ -1,6 +1,6 @@
 // ---------- Screens ----------
 // Only one "view" is visible at a time.
-const VIEWS = ['login', 'register', 'forgot', 'sent', 'reset', 'profile', 'dashboard', 'app'];
+const VIEWS = ['login', 'register', 'forgot', 'sent', 'reset', 'profile', 'dashboard', 'settings', 'app'];
 let currentUser = null;      // { id, email, displayName } when logged in
 let resetToken = '';         // secret from a reset link
 
@@ -34,7 +34,7 @@ function enterApp(user) {
   currentUser = user;
   byId('who').textContent = user.displayName || user.email;
   showView('app');
-  loadTasks();
+  Promise.all([loadSettings(), loadTasks()]).then(checkReminders);   // reminders need both the settings and the tasks
   flushSessions();           // send any sessions that could not be saved earlier
 }
 
@@ -109,6 +109,7 @@ document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', 
 }));
 byId('navApp').onclick = () => showView('app');
 byId('navDashboard').onclick = () => { showView('dashboard'); loadStats(); };
+byId('navSettings').onclick = () => { fillSettingsForm(); showView('settings'); };
 byId('navProfile').onclick = () => {
   byId('profName').value = currentUser.displayName || '';
   byId('profEmail').value = currentUser.email;

@@ -9,7 +9,12 @@ let selectedTaskId = null;    // task chosen for the timer
 
 const rank = { High: 0, Medium: 1, Low: 2 };
 const byId = id => document.getElementById(id);
-const today = () => new Date().toISOString().slice(0, 10);
+// Today's date on the person's own clock as "2026-12-08" (not UTC, which is already tomorrow in the evening).
+const localDate = (daysFromToday = 0) => {
+  const d = new Date(); d.setDate(d.getDate() + daysFromToday);
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+};
+const today = () => localDate(0);
 const isDone = t => !!t.completedAt;
 
 // One helper for every request. Throws an Error with a readable message when something fails.

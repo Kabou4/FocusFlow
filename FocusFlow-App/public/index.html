@@ -13,6 +13,7 @@
       <span id="who"></span>
       <button id="navApp" type="button">Timer and tasks</button>
       <button id="navDashboard" type="button">Dashboard</button>
+      <button id="navSettings" type="button">Settings</button>
       <button id="navProfile" type="button">Profile</button>
       <button id="navLogout" type="button">Log out</button>
     </nav>
@@ -121,8 +122,36 @@
     </div>
   </section>
 
+  <section id="view-settings" hidden>
+    <h2>Settings</h2>
+    <form id="settingsForm" novalidate>
+      <div class="card block">
+        <h3>Timer lengths</h3>
+        <div class="row3">
+          <div><label for="setFocus">Focus (minutes)</label><input id="setFocus" type="number" inputmode="numeric" min="1" max="120"><p class="hint">1 to 120</p></div>
+          <div><label for="setShort">Short break (minutes)</label><input id="setShort" type="number" inputmode="numeric" min="1" max="60"><p class="hint">1 to 60</p></div>
+          <div><label for="setLong">Long break (minutes)</label><input id="setLong" type="number" inputmode="numeric" min="1" max="60"><p class="hint">Every 4th focus session</p></div>
+        </div>
+        <label class="switch"><input id="setAuto" type="checkbox" role="switch"><span>Start breaks automatically</span></label>
+        <p class="hint">Changes apply to your next session.</p>
+      </div>
+      <div class="card block">
+        <h3>Reminders and sound</h3>
+        <label class="switch"><input id="setReminders" type="checkbox" role="switch"><span>Remind me when a task is due today or tomorrow</span></label>
+        <label class="switch"><input id="setSound" type="checkbox" role="switch"><span>Play a sound when a timer ends</span></label>
+        <label class="switch"><input id="setNotify" type="checkbox" role="switch"><span>Show browser notifications</span></label>
+        <p id="notifyHint" class="hint" hidden>This browser does not support notifications.</p>
+        <p class="hint">Each task reminder appears once a day.</p>
+      </div>
+      <p id="settingsMsg" class="note" role="status" hidden></p>
+      <p id="settingsError" class="error" role="alert" hidden></p>
+      <button type="submit" class="primary">Save settings</button>
+    </form>
+  </section>
+
   <!-- ===== The app (timer and tasks) ===== -->
   <div id="view-app" hidden>
+    <div id="reminders" aria-live="polite"></div>
     <div class="layout">
     <main id="timer" class="card">
       <p id="mode">Focus</p>
@@ -192,6 +221,7 @@
   <script src="app.js"></script>
   <script src="tasks.js"></script>
   <script src="dashboard.js"></script>
+  <script src="settings.js"></script>
   <script src="auth.js"></script>
 </body>
 </html>

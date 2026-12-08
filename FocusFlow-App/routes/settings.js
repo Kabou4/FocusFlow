@@ -1,51 +1,28 @@
 const router = require('express').Router();
 const User = require('../models/User');
+const { withDefaults, validateSettings } = require('../lib/settings');
 
-const NUMBERS = [
-  ['focusMinutes', 'Focus length', 1, 120],
-  ['shortMinutes', 'Short break', 1, 60],
-  ['longMinutes', 'Long break', 1, 60],
-];
-const BOOLEANS = [['soundOn', 'Sound'], ['remindersOn', 'Reminders']];
-
-const pick = (u) => ({
-  focusMinutes: u.focusMinutes, shortMinutes: u.shortMinutes, longMinutes: u.longMinutes,
-  soundOn: u.soundOn, remindersOn: u.remindersOn,
-});
+const fail = (res, e) => {
+  console.error(e);
+  res.status(500).json({ error: 'Something went wrong on the server. Try again.' });
+};
 
 router.get('/', async (req, res) => {
   try {
-    const user = await User.findById(req.userId);
+    const user = await User.findById(req.userId).select('settings').lean();
     if (!user) return res.status(401).json({ error: 'Log in to continue.' });
-    res.json(pick(user));
-  } catch {
-    res.status(500).json({ error: 'Could not load your settings.' });
-  }
+    res.json(withDefaults(user.settings));
+  } catch (e) { fail(res, e); }
 });
 
 router.put('/', async (req, res) => {
-  const body = req.body || {};
-  const update = {};
-  for (const [key, label, min, max] of NUMBERS) {
-    if (!(key in body)) continue;
-    const n = Number(body[key]);
-    if (!Number.isInteger(n) || n < min || n > max) {
-      return res.status(400).json({ error: `${label}: enter a whole number from ${min} to ${max}.` });
-    }
-    update[key] = n;
-  }
-  for (const [key, label] of BOOLEANS) {
-    if (!(key in body)) continue;
-    if (typeof body[key] !== 'boolean') return res.status(400).json({ error: `${label}: choose on or off.` });
-    update[key] = body[key];
-  }
   try {
-    const user = await User.findByIdAndUpdate(req.userId, update, { new: true, runValidators: true });
+    const { value, error } = validateSettings(req.body || {});
+    if (error) return res.status(400).json({ error });
+    const user = await User.findByIdAndUpdate(req.userId, { $set: { settings: value } }, { new: true }).select('settings').lean();
     if (!user) return res.status(401).json({ error: 'Log in to continue.' });
-    res.json(pick(user));
-  } catch {
-    res.status(500).json({ error: 'Could not save your settings. Try again.' });
-  }
+    res.json(withDefaults(user.settings));
+  } catch (e) { fail(res, e); }
 });
 
 module.exports = router;

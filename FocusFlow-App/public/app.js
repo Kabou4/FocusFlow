@@ -8,6 +8,9 @@ let state = 'idle';          // 'idle' | 'running' | 'paused'
 let left = LEN.focus * 60000; // milliseconds left
 let endsAt = 0;              // clock time when the timer hits zero
 let tick = null;
+let autoBreaks = true;         // start a break by itself when focus ends
+let soundOn = true;            // play a chime when a timer ends
+let notifyOn = false;          // show a browser notification when a timer ends
 let sessionStart = null;      // when the current focus session began (kept across pauses)
 
 const $ = id => document.getElementById(id);
@@ -39,6 +42,36 @@ function run() {
   show();
 }
 
+// Called by settings.js after settings load or are saved. New lengths apply to the NEXT session.
+function applyTimerSettings(c) {
+  LEN.focus = c.focusMinutes; LEN.short = c.shortMinutes; LEN.long = c.longMinutes;
+  autoBreaks = c.autoStartBreaks; soundOn = c.soundOn; notifyOn = c.browserNotify;
+  if (state === 'idle') { left = LEN[mode] * 60000; show(); }     // a timer that is waiting shows the new length
+}
+
+function playChime() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [660, 880].forEach((freq, i) => {
+      const osc = ctx.createOscillator(), gain = ctx.createGain(), t = ctx.currentTime + i * 0.25;
+      osc.frequency.value = freq; osc.connect(gain); gain.connect(ctx.destination);
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.3, t + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+      osc.start(t); osc.stop(t + 0.25);
+    });
+    setTimeout(() => ctx.close(), 800);
+  } catch (e) { /* audio is not available: stay silent */ }
+}
+
+// Sound and notification when a timer ends, if the person turned them on.
+function signalEnd(title, body) {
+  if (soundOn) playChime();
+  if (notifyOn && 'Notification' in window && Notification.permission === 'granted') {
+    try { new Notification(title, { body }); } catch (e) { /* ignore */ }
+  }
+}
+
 function finish() {
   clearInterval(tick);
   if (mode === 'focus') {
@@ -47,13 +80,15 @@ function finish() {
       recordFocusSession({ startedAt: new Date(sessionStart || Date.now() - LEN.focus * 60000).toISOString(), plannedSeconds: Math.round(LEN.focus * 60), taskId: typeof selectedTaskId === 'undefined' ? null : selectedTaskId });
     mode = done % 4 === 0 ? 'long' : 'short';
     left = LEN[mode] * 60000;
-    run();                                  // the break starts by itself
+    if (autoBreaks) run(); else { state = 'idle'; show(); }     // start the break by itself, or wait for Start
+    signalEnd('Focus session complete', 'Time for a ' + NAME[mode].toLowerCase() + '.');
     alert('Focus session complete. Time for a ' + NAME[mode].toLowerCase() + '.');
   } else {
     mode = 'focus';
     left = LEN.focus * 60000;
     state = 'idle';                         // wait for the user to press Start
     show();
+    signalEnd('Break over', 'Back to focus when you are ready.');
     alert('Break over. Back to focus when you are ready.');
   }
 }
