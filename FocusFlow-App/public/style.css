@@ -65,3 +65,18 @@ a.btn:focus-visible { outline:3px solid var(--long); outline-offset:2px; }
 input.invalid { border:2px solid var(--high); }
 input:disabled { background:#EEE; color:var(--muted); }
 #bar[hidden] { display:none; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 24px; margin-bottom: 24px; }
+.stat-card { background: #fff; border-radius: 12px; padding: 24px; box-shadow: 0 2px 8px rgba(31,36,48,.08); }
+.stat-label { margin: 0; font-size: 14px; font-weight: 600; color: #5B6270; }
+.stat-value { margin: 4px 0; font-size: 28px; font-weight: 700; color: #1F2430; }
+.stat-note  { margin: 0; font-size: 14px; color: #5B6270; }
+.week-card  { background: #fff; border-radius: 12px; padding: 32px; }
+.bars { display: flex; align-items: flex-end; justify-content: space-around; gap: 16px; min-height: 260px; padding-top: 16px; }
+.bar-col { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.bar { width: 56px; background: #C23B22; border-radius: 8px; }
+.bar-value { font-weight: 600; }
+.bar-label { font-size: 14px; color: #5B6270; }
+.bar-label.today { color: #1F2430; font-weight: 600; }
+.empty { background: #fff; border-radius: 12px; padding: 48px; text-align: center; color: #5B6270; }
+.banner-error { background: #B3261E; color: #fff; padding: 12px 24px; border-radius: 12px; margin-bottom: 16px; }
+#view-dashboard { max-width: 1100px; }
