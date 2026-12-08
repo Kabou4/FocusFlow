@@ -20,6 +20,7 @@ async function api(url, options = {}) {
   } catch {
     throw new Error('Could not reach the server. Check that it is running and try again.');
   }
+  if (res.status === 401 && !url.startsWith('/auth/') && typeof onSignedOut === 'function') onSignedOut();   // session ended
   if (res.status === 204) return null;
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || 'Request failed.');
@@ -195,4 +196,4 @@ byId('tabOpen').onclick = () => { view = 'open'; render(); };
 byId('tabDone').onclick = () => { view = 'done'; render(); };
 byId('sortDue').onclick = () => { sortBy = 'due'; render(); };
 byId('sortPriority').onclick = () => { sortBy = 'priority'; render(); };
-loadTasks();
+// loadTasks() is called by auth.js once the user is logged in.

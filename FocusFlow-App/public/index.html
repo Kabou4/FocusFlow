@@ -7,8 +7,99 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <h1 class="brand">FocusFlow</h1>
-  <div class="layout">
+  <header id="bar" hidden>
+    <h1 class="brand">FocusFlow</h1>
+    <nav>
+      <span id="who"></span>
+      <button id="navApp" type="button">Timer and tasks</button>
+      <button id="navProfile" type="button">Profile</button>
+      <button id="navLogout" type="button">Log out</button>
+    </nav>
+  </header>
+
+  <!-- ===== Accounts ===== -->
+  <section id="view-login" class="card auth" hidden>
+    <h1 class="brand">FocusFlow</h1>
+    <h2>Log in</h2>
+    <p id="loginNote" class="note" hidden></p>
+    <form id="loginForm" novalidate>
+      <label for="loginEmail">Email</label>
+      <input id="loginEmail" type="email" autocomplete="email">
+      <label for="loginPassword">Password</label>
+      <input id="loginPassword" type="password" autocomplete="current-password">
+      <p id="loginError" class="error" role="alert" hidden></p>
+      <button type="submit" class="primary">Log in</button>
+    </form>
+    <p><button type="button" class="link" data-go="forgot">Forgot password?</button></p>
+    <p>New here? <button type="button" class="link" data-go="register">Create an account</button></p>
+  </section>
+
+  <section id="view-register" class="card auth" hidden>
+    <h1 class="brand">FocusFlow</h1>
+    <h2>Create your account</h2>
+    <form id="registerForm" novalidate>
+      <label for="regName">Display name</label>
+      <input id="regName" autocomplete="name" maxlength="50">
+      <label for="regEmail">Email</label>
+      <input id="regEmail" type="email" autocomplete="email">
+      <label for="regPassword">Password</label>
+      <input id="regPassword" type="password" autocomplete="new-password">
+      <p class="hint">At least 8 characters.</p>
+      <p id="registerError" class="error" role="alert" hidden></p>
+      <button type="submit" class="primary">Create account</button>
+    </form>
+    <p>Already have an account? <button type="button" class="link" data-go="login">Log in</button></p>
+  </section>
+
+  <section id="view-forgot" class="card auth" hidden>
+    <h1 class="brand">FocusFlow</h1>
+    <h2>Reset your password</h2>
+    <form id="forgotForm" novalidate>
+      <label for="forgotEmail">Email</label>
+      <input id="forgotEmail" type="email" autocomplete="email">
+      <p id="forgotError" class="error" role="alert" hidden></p>
+      <button type="submit" class="primary">Send reset link</button>
+    </form>
+    <p><button type="button" class="link" data-go="login">Back to log in</button></p>
+  </section>
+
+  <section id="view-sent" class="card auth" hidden>
+    <h1 class="brand">FocusFlow</h1>
+    <h2>Check your reset link</h2>
+    <p id="sentMessage"></p>
+    <p id="sentLinkWrap" hidden><a id="sentLink" class="btn" href="#">Open reset link</a></p>
+    <p><button type="button" class="link" data-go="login">Back to log in</button></p>
+  </section>
+
+  <section id="view-reset" class="card auth" hidden>
+    <h1 class="brand">FocusFlow</h1>
+    <h2>Choose a new password</h2>
+    <form id="resetForm" novalidate>
+      <label for="newPassword">New password</label>
+      <input id="newPassword" type="password" autocomplete="new-password">
+      <label for="confirmPassword">Confirm new password</label>
+      <input id="confirmPassword" type="password" autocomplete="new-password">
+      <p id="resetError" class="error" role="alert" hidden></p>
+      <button type="submit" class="primary">Save password</button>
+    </form>
+  </section>
+
+  <section id="view-profile" class="card auth" hidden>
+    <h2>Your profile</h2>
+    <form id="profileForm" novalidate>
+      <label for="profName">Display name</label>
+      <input id="profName" maxlength="50" autocomplete="name">
+      <label for="profEmail">Email</label>
+      <input id="profEmail" disabled>
+      <p id="profileMsg" class="note" role="status" hidden></p>
+      <p id="profileError" class="error" role="alert" hidden></p>
+      <button type="submit" class="primary">Save name</button>
+    </form>
+  </section>
+
+  <!-- ===== The app (timer and tasks) ===== -->
+  <div id="view-app" hidden>
+    <div class="layout">
     <main id="timer" class="card">
       <p id="mode">Focus</p>
       <p id="time">25:00</p>
@@ -66,11 +157,16 @@
       </div>
 
       <ul id="tasks"></ul>
+      <p id="status" role="alert" hidden></p>
       <p id="empty" hidden></p>
     </section>
   </div>
 
+  
+  </div>
+
   <script src="app.js"></script>
   <script src="tasks.js"></script>
+  <script src="auth.js"></script>
 </body>
 </html>

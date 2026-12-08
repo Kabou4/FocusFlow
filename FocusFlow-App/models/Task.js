@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 
 const taskSchema = new mongoose.Schema(
   {
+    user:        { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true }, // owner of the task
     title:       { type: String, required: [true, 'Enter a title for this task.'], trim: true, maxlength: [100, 'Keep the title to 100 characters or fewer.'] },
     description: { type: String, default: '', trim: true, maxlength: 500 },
     priority:    { type: String, enum: ['High', 'Medium', 'Low'], required: true },
