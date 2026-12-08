@@ -17,7 +17,9 @@ app.use(express.json());
 app.use(cookieParser());
 app.use(express.static('public'));
 app.use('/api/auth', require('./routes/auth'));
-app.use('/api/tasks', requireAuth, require('./routes/tasks'));   // tasks need a login
+app.use('/api/tasks', requireAuth, require('./routes/tasks'));
+app.use('/api/settings', requireAuth, require('./routes/settings'));   // timer lengths, sound, reminders
+app.use('/api/sessions', requireAuth, require('./routes/sessions'));   // sessions and dashboard numbers   // tasks need a login
 app.get('/api/health', (req, res) => res.json({ ok: true }));
 
 mongoose.connect(process.env.MONGODB_URI)

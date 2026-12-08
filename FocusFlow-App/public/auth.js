@@ -1,10 +1,10 @@
 // ---------- Screens ----------
 // Only one "view" is visible at a time.
-const VIEWS = ['login', 'register', 'forgot', 'sent', 'reset', 'profile', 'app'];
+const VIEWS = ['login', 'register', 'forgot', 'sent', 'reset', 'profile', 'dashboard', 'app'];
 let currentUser = null;      // { id, email, displayName } when logged in
 let resetToken = '';         // secret from a reset link
 
-function show(name) {
+function showView(name) {
   for (const v of VIEWS) byId('view-' + v).hidden = v !== name;
   byId('bar').hidden = !currentUser;
   document.querySelectorAll('.error').forEach(e => { e.hidden = true; });
@@ -33,15 +33,16 @@ function onSubmit(formId, errorId, handler) {
 function enterApp(user) {
   currentUser = user;
   byId('who').textContent = user.displayName || user.email;
-  show('app');
+  showView('app');
   loadTasks();
+  flushSessions();           // send any sessions that could not be saved earlier
 }
 
 // Called by api() in tasks.js when the server says the session has ended.
 function onSignedOut() {
   if (!currentUser) return;
   currentUser = null;
-  show('login');
+  showView('login');
   const note = byId('loginNote');
   note.textContent = 'Your session ended. Log in again.';
   note.hidden = false;
@@ -73,7 +74,7 @@ onSubmit('forgotForm', 'forgotError', async () => {
   byId('sentLinkWrap').hidden = !out.resetPath;
   if (out.resetPath) byId('sentLink').href = out.resetPath;
   byId('forgotForm').reset();
-  show('sent');
+  showView('sent');
 });
 
 onSubmit('resetForm', 'resetError', async () => {
@@ -85,7 +86,7 @@ onSubmit('resetForm', 'resetError', async () => {
   history.replaceState(null, '', '/');
   byId('resetForm').reset();
   currentUser = null;
-  show('login');
+  showView('login');
   const note = byId('loginNote');
   note.textContent = 'Password updated. Log in with your new password.';
   note.hidden = false;
@@ -104,14 +105,15 @@ onSubmit('profileForm', 'profileError', async () => {
 // ---------- Navigation ----------
 document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => {
   byId('loginNote').hidden = true;
-  show(b.dataset.go);
+  showView(b.dataset.go);
 }));
-byId('navApp').onclick = () => show('app');
+byId('navApp').onclick = () => showView('app');
+byId('navDashboard').onclick = () => { showView('dashboard'); loadStats(); };
 byId('navProfile').onclick = () => {
   byId('profName').value = currentUser.displayName || '';
   byId('profEmail').value = currentUser.email;
   byId('profileMsg').hidden = true;
-  show('profile');
+  showView('profile');
 };
 byId('navLogout').onclick = async () => {
   if (!confirm('Log out of FocusFlow?')) return;
@@ -122,11 +124,11 @@ byId('navLogout').onclick = async () => {
 // ---------- Start ----------
 (async function start() {
   const link = location.hash.match(/^#reset=([a-f0-9]+)$/);
-  if (link) { resetToken = link[1]; show('reset'); return; }
+  if (link) { resetToken = link[1]; showView('reset'); return; }
   try {
     enterApp(await api('/auth/me'));
   } catch (e) {
-    show('login');
+    showView('login');
     if (/reach/.test(e.message)) setError('loginError', e.message);
   }
 })();

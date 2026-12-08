@@ -7,11 +7,15 @@ const userSchema = new mongoose.Schema(
     displayName:    { type: String, default: '', trim: true, maxlength: 50 },
     resetTokenHash: { type: String, default: null },            // hash of the reset link's secret
     resetExpires:   { type: Date, default: null },
-    focusMinutes: { type: Number, default: 25, min: 1, max: 120 },
-    shortMinutes: { type: Number, default: 5,  min: 1, max: 60 },
-    longMinutes:  { type: Number, default: 15, min: 1, max: 60 },
-    soundOn:      { type: Boolean, default: true },
-    remindersOn:  { type: Boolean, default: true },
+    settings: {                                                 // timer lengths and switches (see lib/settings.js)
+      focusMinutes:    { type: Number,  default: 25 },
+      shortMinutes:    { type: Number,  default: 5 },
+      longMinutes:     { type: Number,  default: 15 },
+      autoStartBreaks: { type: Boolean, default: true },
+      soundOn:         { type: Boolean, default: true },
+      remindersOn:     { type: Boolean, default: true },
+      browserNotify:   { type: Boolean, default: false },
+    },
   },
   { timestamps: true }
 );

@@ -12,6 +12,7 @@
     <nav>
       <span id="who"></span>
       <button id="navApp" type="button">Timer and tasks</button>
+      <button id="navDashboard" type="button">Dashboard</button>
       <button id="navProfile" type="button">Profile</button>
       <button id="navLogout" type="button">Log out</button>
     </nav>
@@ -97,6 +98,29 @@
     </form>
   </section>
 
+  <section id="view-dashboard" hidden>
+    <h2>Dashboard</h2>
+    <div id="dashError" class="banner" role="alert" hidden>
+      <span id="dashErrorText"></span>
+      <button type="button" id="dashRetry">Retry</button>
+    </div>
+    <div class="stats">
+      <div class="card stat"><p class="label">Sessions today</p><p class="value" id="stSessions">0</p><p class="sub" id="stSessionsNote"></p></div>
+      <div class="card stat"><p class="label">Focus time today</p><p class="value" id="stMinutes">0 min</p><p class="sub" id="stMinutesNote"></p></div>
+      <div class="card stat"><p class="label">Last 7 days</p><p class="value" id="stWeek">0 min</p><p class="sub" id="stWeekNote"></p></div>
+      <div class="card stat"><p class="label">Tasks completed</p><p class="value" id="stDone">0</p><p class="sub" id="stDoneNote"></p></div>
+    </div>
+    <div class="card chart">
+      <h3>Focus minutes, last 7 days</h3>
+      <div id="bars" class="bars" role="img" aria-label="Bar chart of focus minutes per day for the last 7 days"></div>
+      <div id="dashEmpty" class="empty" hidden>
+        <p><strong>No focus sessions yet</strong></p>
+        <p>Finish a focus session and your week will show up here.</p>
+        <button type="button" class="primary" id="dashGo">Start a session</button>
+      </div>
+    </div>
+  </section>
+
   <!-- ===== The app (timer and tasks) ===== -->
   <div id="view-app" hidden>
     <div class="layout">
@@ -167,6 +191,7 @@
 
   <script src="app.js"></script>
   <script src="tasks.js"></script>
+  <script src="dashboard.js"></script>
   <script src="auth.js"></script>
 </body>
 </html>
