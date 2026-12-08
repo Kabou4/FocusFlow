@@ -18,28 +18,65 @@ const today = () => localDate(0);
 const isDone = t => !!t.completedAt;
 
 // One helper for every request. Throws an Error with a readable message when something fails.
+// Requests for data (not login) also tell the sync chip in sync.js whether the server could be reached.
 async function api(url, options = {}) {
+  const tracked = !url.startsWith('/auth/');
+  if (tracked && typeof syncStart === 'function') syncStart();
   let res;
   try {
     res = await fetch('/api' + url, { headers: { 'Content-Type': 'application/json' }, ...options });
   } catch {
+    if (tracked && typeof syncEnd === 'function') syncEnd(false);
     throw new Error('Could not reach the server. Check that it is running and try again.');
   }
-  if (res.status === 401 && !url.startsWith('/auth/') && typeof onSignedOut === 'function') onSignedOut();   // session ended
+  if (tracked && typeof syncEnd === 'function') syncEnd(res.status < 500);   // a 400 still means the server answered
+  if (res.status === 401 && tracked && typeof onSignedOut === 'function') onSignedOut();   // session ended
   if (res.status === 204) return null;
   const data = await res.json().catch(() => ({}));
   if (!res.ok) { const err = new Error(data.error || 'Request failed.'); err.status = res.status; throw err; }
   return data;
 }
 
-function showStatus(message) {
+// The red banner above the task list.
+//  kind 'load'   = the list could not be loaded (a later successful load clears it)
+//  kind 'action' = a save, complete or delete failed (only a successful retry or a new action clears it,
+//                  so a background refresh can never make a failed save look like it worked)
+let statusKind = null;
+let statusRetry = null;
+
+function showStatus(message, retry, kind) {
+  statusKind = message ? (kind || 'action') : null;
+  statusRetry = retry || null;
   byId('status').hidden = !message;
-  byId('status').textContent = message || '';
+  byId('statusText').textContent = message || '';
+  byId('statusRetry').hidden = !retry;
+}
+byId('statusRetry').onclick = () => { if (statusRetry) statusRetry(); };
+
+const canRetry = e => !e.status || e.status >= 500;          // trying again can only help for network and server problems
+
+// Show a failed action. A rule error (like "Enter a title") shows the server's message and no Retry button.
+function problem(e, networkMessage, retry) {
+  showStatus(e.status ? e.message : networkMessage, canRetry(e) ? retry : null, 'action');
 }
 
+let loadSeq = 0;
 async function loadTasks() {
-  try { tasks = await api('/tasks'); showStatus(''); }
-  catch (e) { showStatus(e.message); }
+  const seq = ++loadSeq;
+  try {
+    const data = await api('/tasks');
+    if (seq !== loadSeq) return;                              // a newer load already started, so this answer is out of date
+    tasks = data;
+    if (statusKind === 'load') showStatus('');
+    if (selectedTaskId && !tasks.some(t => t._id === selectedTaskId && !isDone(t))) {   // the chosen task was finished or deleted elsewhere
+      selectedTaskId = null;
+      byId('working').textContent = 'No task selected';
+    }
+  } catch (e) {
+    if (seq !== loadSeq) return;
+    if (statusKind !== 'action')                              // keep a failed save's banner visible
+      showStatus(e.status ? e.message : 'Could not load your tasks. Check your connection.', canRetry(e) ? loadTasks : null, 'load');
+  }
   render();
 }
 
@@ -69,9 +106,10 @@ async function submitForm(e) {
     if (editingId) await api('/tasks/' + editingId, { method: 'PUT', body: JSON.stringify(t) });
     else await api('/tasks', { method: 'POST', body: JSON.stringify(t) });
     resetForm();
+    showStatus('');
     await loadTasks();
-  } catch (e2) {
-    showStatus(e2.message);            // the form keeps what the user typed
+  } catch (e2) {                       // the form keeps what the user typed
+    problem(e2, 'Couldn\u2019t save your task. Check your connection. Your changes are still here.', () => byId('taskForm').requestSubmit());
   } finally {
     byId('saveTask').disabled = false;
   }
@@ -90,6 +128,7 @@ function resetForm() {
 
 function startEdit(id) {
   const t = tasks.find(x => x._id === id);
+  if (!t) return;
   editingId = id;
   byId('title').value = t.title;
   byId('description').value = t.description;
@@ -103,22 +142,38 @@ function startEdit(id) {
 
 async function toggleDone(id) {
   const t = tasks.find(x => x._id === id);
+  if (!t) return;
   try {
     await api('/tasks/' + id, { method: 'PUT', body: JSON.stringify({ completedAt: isDone(t) ? null : new Date().toISOString() }) });
     if (!isDone(t) && selectedTaskId === id) selectTask(null);   // a task being completed can no longer be the timer's task
+    showStatus('');
     await loadTasks();
-  } catch (e) { showStatus(e.message); }
+  } catch (e) {
+    if (e.status === 404) { showStatus(''); await loadTasks(); return; }   // deleted on another device: just refresh the list
+    problem(e, 'Couldn\u2019t update your task. Check your connection. Nothing was changed.', () => toggleDone(id));
+  }
 }
 
 async function removeTask(id) {
   const t = tasks.find(x => x._id === id);
+  if (!t) return;
   if (!confirm('Delete "' + t.title + '"? This cannot be undone.')) return;
+  await deleteTask(id);
+}
+
+async function deleteTask(id) {                                  // Retry calls this directly, without asking again
   try {
     await api('/tasks/' + id, { method: 'DELETE' });
-    if (selectedTaskId === id) selectTask(null);
-    if (editingId === id) resetForm();
-    await loadTasks();
-  } catch (e) { showStatus(e.message); }
+  } catch (e) {
+    if (e.status !== 404) {                                      // 404 = already deleted elsewhere, which is what we wanted
+      problem(e, 'Couldn\u2019t delete your task. Check your connection. Nothing was changed.', () => deleteTask(id));
+      return;
+    }
+  }
+  if (selectedTaskId === id) selectTask(null);
+  if (editingId === id) resetForm();
+  showStatus('');
+  await loadTasks();
 }
 
 function selectTask(id) {
@@ -196,7 +251,7 @@ function render() {
 
 // ---------- Wire up ----------
 byId('taskForm').addEventListener('submit', submitForm);
-byId('cancelEdit').onclick = resetForm;
+byId('cancelEdit').onclick = () => { resetForm(); showStatus(''); };      // Cancel also clears an old error banner
 byId('tabOpen').onclick = () => { view = 'open'; render(); };
 byId('tabDone').onclick = () => { view = 'done'; render(); };
 byId('sortDue').onclick = () => { sortBy = 'due'; render(); };

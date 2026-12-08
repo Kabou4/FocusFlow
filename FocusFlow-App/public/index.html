@@ -10,6 +10,7 @@
   <header id="bar" hidden>
     <h1 class="brand">FocusFlow</h1>
     <nav>
+      <button id="syncChip" type="button" class="chip-sync ok" aria-live="polite">Synced just now</button>
       <span id="who"></span>
       <button id="navApp" type="button">Timer and tasks</button>
       <button id="navDashboard" type="button">Dashboard</button>
@@ -210,7 +211,10 @@
       </div>
 
       <ul id="tasks"></ul>
-      <p id="status" role="alert" hidden></p>
+      <div id="status" class="banner" role="alert" hidden>
+        <span id="statusText"></span>
+        <button type="button" id="statusRetry">Retry</button>
+      </div>
       <p id="empty" hidden></p>
     </section>
   </div>
@@ -222,6 +226,7 @@
   <script src="tasks.js"></script>
   <script src="dashboard.js"></script>
   <script src="settings.js"></script>
+  <script src="sync.js"></script>
   <script src="auth.js"></script>
 </body>
 </html>

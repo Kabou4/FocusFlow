@@ -1,10 +1,12 @@
 // ---------- Screens ----------
 // Only one "view" is visible at a time.
 const VIEWS = ['login', 'register', 'forgot', 'sent', 'reset', 'profile', 'dashboard', 'settings', 'app'];
+let activeView = null;       // the screen being shown (the sync poll uses it)
 let currentUser = null;      // { id, email, displayName } when logged in
 let resetToken = '';         // secret from a reset link
 
 function showView(name) {
+  activeView = name;
   for (const v of VIEWS) byId('view-' + v).hidden = v !== name;
   byId('bar').hidden = !currentUser;
   document.querySelectorAll('.error').forEach(e => { e.hidden = true; });

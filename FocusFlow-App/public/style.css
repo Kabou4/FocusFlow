@@ -100,3 +100,9 @@ input:disabled { background:#EEE; color:var(--muted); }
 .banner.warn { background:#FFF3D6; color:#4A2F00; border:2px solid var(--medium); }
 .banner.warn button { background:#fff; border-color:var(--medium); color:#4A2F00; }
 .banner + .banner { margin-top:8px; }
+
+/* ---------- Sync status ---------- */
+.chip-sync { min-height:44px; padding:0 16px; border-radius:22px; border:2px solid var(--short); background:#fff; color:var(--short); font-weight:600; }
+.chip-sync.syncing { border-color:var(--muted); color:var(--muted); }
+.chip-sync.failed { border-color:var(--high); color:var(--high); }
+#status.banner { margin:0 0 12px; }
